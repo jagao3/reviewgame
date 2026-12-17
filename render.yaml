@@ -1,11 +1,17 @@
 services:
   - type: web
-    name: regame
+    name: monster-forge-arena
     runtime: node
     plan: free
-    buildCommand: npm install --omit=dev
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /health
     envVars:
-      - key: DATABASE_URL
-        sync: false
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: SAVE_SECRET
+        generateValue: true
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
+      - key: AI_DAILY_LIMIT
+        value: "100"
