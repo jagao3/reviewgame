@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import worker,{INITIAL,tune,compare} from "../worker/index.js";
+import {localDB} from "./local-db.mjs";
+const DB=localDB();
+const env={DB};
+const req=(path,method="GET",data)=>worker.fetch(new Request("https://test.invalid"+path,{method,body:data?JSON.stringify(data):undefined}),env);
+let initial=await (await req("/api/state")).json();assert.equal(initial.version,1);
+let review={author:"検証",rating:2,comment:"敵が強すぎる",version:1,id:"test1"};
+let state=await (await req("/api/review","POST",review)).json();assert.equal(state.version,2);assert.ok(state.config.enemySpeed<INITIAL.enemySpeed);assert.ok(state.config.health>INITIAL.health);assert.equal(state.history.length,1);
+let dupe=await (await req("/api/review","POST",review)).json();assert.equal(dupe.version,2);
+let result=await req("/api/review","POST",{...review,id:"bad",rating:6});assert.equal(result.status,400);
+let next=await (await req("/api/review","POST",{...review,id:"test2",version:2,comment:"ボスだけで遊びたい",rating:4})).json();assert.equal(next.config.mode,"boss");assert.equal(next.history.length,2);assert.equal(next.stats.average,3);
+for(const feedback of ["武器を増やして","ダッシュを追加","青色にして","クリスタル収集","別のゲームにして"])assert.ok(compare(INITIAL,tune(INITIAL,feedback,3)).length);
+console.log("API, review persistence, duplicate protection and game evolution verified");
